@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      teste:
+        description: "manda uma mensagem de teste no Telegram"
+        type: boolean
+        default: false
 permissions:
   contents: write   # só para o commit mensal que impede o GitHub de desligar o agendamento (60 dias sem atividade)
 concurrency:
@@ -30,6 +35,7 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           CEREBRO_TOKEN: ${{ secrets.CEREBRO_TOKEN }}
           SENTINELA_ESTADO: estado/estado.json
+          SENTINELA_TESTE: ${{ inputs.teste && '1' || '0' }}
         run: python3 sentinela.py
       - name: guardar estado
         if: always()

@@ -170,6 +170,8 @@ def main():
                     avisos.append(f"VOLTOU: {r['alvo']} (fora por {mins} min)")
             estados[r["alvo"]] = {"estado": novo, "desde": quando}
         r["quando"] = quando
+    if os.environ.get("SENTINELA_TESTE") == "1":  # disparo manual com teste=true: prova o caminho do aviso
+        print("teste do aviso no Telegram:", "entregue" if telegram("Sentinela externa (GitHub): teste do aviso, pode ignorar.") else "FALHOU")
     if avisos:
         telegram("Sentinela externa (GitHub): " + "; ".join(avisos))
     pendentes = (pendentes + res)[-2000:]
