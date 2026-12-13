@@ -1,0 +1,47 @@
+# SENTINELA EXTERNA do Cérebro (fonte: Paulothedeveloper/fluxo-vivo, nuvem/resiliencia/sentinela/).
+# Repositório PÚBLICO de propósito: Actions em repositório público é grátis e sem limite de minutos; em privado,
+# 5 em 5 min = ~8.900 min/mês (a cota grátis é 2.000 e já estava estourada em dez/2026). Aqui não há segredo nenhum
+# no código: o token do bot e o do Cérebro ficam em Secrets (nunca impressos; fork não recebe segredo).
+name: sentinela
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write   # só para o commit mensal que impede o GitHub de desligar o agendamento (60 dias sem atividade)
+concurrency:
+  group: sentinela
+  cancel-in-progress: false
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: estado anterior
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: estado
+          key: estado-${{ github.run_id }}
+          restore-keys: estado-
+      - name: checar
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          CEREBRO_TOKEN: ${{ secrets.CEREBRO_TOKEN }}
+          SENTINELA_ESTADO: estado/estado.json
+        run: python3 sentinela.py
+      - name: guardar estado
+        if: always()
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: estado
+          key: estado-${{ github.run_id }}
+      - name: manter o agendamento vivo (1 commit por mês)
+        run: |
+          mes=$(date -u +%Y-%m)
+          if [ "$(cat ultimo-mes.txt 2>/dev/null)" != "$mes" ]; then
+            echo "$mes" > ultimo-mes.txt
+            git config user.name "cerebro-sentinela"; git config user.email "cerebro@paulocodex.com"
+            git add ultimo-mes.txt && git commit -q -m "sentinela: batimento mensal ($mes)" && git push -q || true
+          fi
